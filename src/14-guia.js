@@ -30,7 +30,8 @@ const KEYSTATS=['atq','res','vel','mag'];
 function cmpChips(w,ref){const a=wStats(w),b=wStats(ref);const out=[];for(const k of STATS){const d=(a[k]||0)-(b[k]||0);if(!d)continue;if(!KEYSTATS.includes(k)&&!a[k]&&!b[k])continue;
   out.push('<span class="chip '+(d>0?'ok':'no')+'">'+STAT_SHORT[k]+' '+(d>0?'▲':'▼')+Math.abs(d)+'</span>');}return out.length?out.join(''):'<span class="chip">Iguales</span>';}
 function cardLine(w){const s=wStats(w),el=weaponTopElem(s);const eq=G.weapon;let h='ATQ '+s.atq+(el?' · '+ELEM_NAME[el]+' '+s[el]:'');
-  if(!eq.fists&&eq.uid!==w.uid){const d=s.atq-wStats(eq).atq;if(d)h+=' <b class="'+(d>0?'up':'down')+'">'+(d>0?'▲':'▼')+Math.abs(d)+' ATQ</b>';}
+  const own=ownerOfType(wDef(w).t);if(own&&own!==G.ext.cur)h+=' · arma de '+CHARS[own].n+(G.ext.party.includes(own)?'':' (aún no llega)');
+  else if(!eq.fists&&eq.uid!==w.uid){const d=s.atq-wStats(eq).atq;if(d)h+=' <b class="'+(d>0?'up':'down')+'">'+(d>0?'▲':'▼')+Math.abs(d)+' ATQ</b>';}
   if(evoOptions(w).some(o=>o.ok))h+=' <b class="gold">¡Puede evolucionar!</b>';return h;}
 function evoAdvice(w){const ev=evoOptions(w);if(!ev.length)return '';const lvLeft=wMaxLv(w)-w.lv;
   if(ev.some(o=>o.ok))return '<div class="tipbox">Conviene evolucionar ahora: ganas ranuras, nivel máximo más alto y te quedas con todo lo absorbido.</div>';

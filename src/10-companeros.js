@@ -1,6 +1,6 @@
 // ===================== MEJORA 2: COMPAÑEROS CON SU ARMA Y HABILIDAD =====================
 const CHARS={
-  rian:{n:'Rian',t:null,look:HERO_LOOK,hab:'Versátil',desc:'Usa cualquier tipo de arma y su arma gana 15% más ABS.',from:null},
+  rian:{n:'Rian',t:'esp',look:HERO_LOOK,hab:'Corazón de aprendiz',desc:'Solo espadas (+10% de daño). Su arma gana 15% más ABS.',from:null},
   kaela:{n:'Kaela',t:'dag',look:{skin:'#e8c0a0',hair:'#6a3aa0',coat:'#2e6a5a',coat2:'#245446',pants:'#2a2a3a',boots:'#3a2a1a',belt:'#d8b04a',scarf:'#e8e8e8'},
     hab:'Ojo de ladrona',desc:'Solo dagas (+10% de daño). Ve en el minimapa al monstruo con la llave y los cofres, nota los cofres que muerden y junta 10% más oro.',from:'zarza',
     intro:'Kaela estaba atrapada entre las raíces de la Zarza Madre. «¿Me sacaste de ahí? Entonces voy contigo. Mis dagas y mis ojos son tuyos.»'},
@@ -50,6 +50,6 @@ UI.partyView=function(A){A.sw=v=>{switchChar(v);this.renderMenu();};let h='<div 
   for(const k of CH_ORDER){const c=CHARS[k];const on=G.ext.party.includes(k);const img=iconURL('ch'+k,SPR.chars[k].d[0],4);
     if(!on){h+='<div class="gem" style="opacity:.55"><img src="'+img+'" style="filter:brightness(0)"><span><b>???</b><small>Se une al vencer a '+esc(BOSSES[c.from].n)+'.</small></span></div>';continue;}
     const eu=k===G.ext.cur?G.equip:G.ext.equips[k];const w=G.weapons.find(x=>x.uid===eu);
-    h+='<div class="gem'+(k===G.ext.cur?' cur':'')+'"><img src="'+img+'"><span><b>'+c.n+'</b>'+(c.t?' · '+WTYPE[c.t].n+'s':' · Todas las armas')+'<small><b>'+esc(c.hab)+':</b> '+esc(c.desc)+'</small><small>Arma: '+(w?esc(wName(w)):'ninguna')+'</small></span>'+(k===G.ext.cur?'<span class="badge">En juego</span>':'<button class="b sm pri" data-a="sw" data-v="'+k+'">Jugar</button>')+'</div>';}
+    h+='<div class="gem'+(k===G.ext.cur?' cur':'')+'"><img src="'+img+'"><span><b>'+c.n+'</b>'+(' · '+WTYPE[c.t].n+'s')+'<small><b>'+esc(c.hab)+':</b> '+esc(c.desc)+'</small><small>Arma: '+(w?esc(wName(w)):'ninguna')+'</small></span>'+(k===G.ext.cur?'<span class="badge">En juego</span>':'<button class="b sm pri" data-a="sw" data-v="'+k+'">Jugar</button>')+'</div>';}
   return h+'</div>';};
 const _hudC=UI.hud.bind(UI);UI.hud=function(){_hudC();if(!G.player||G.mode==='title')return;$('wName').textContent=curChar().n+' · '+wName(G.weapon);$('bSwap').classList.toggle('hide',G.ext.party.length<2);};

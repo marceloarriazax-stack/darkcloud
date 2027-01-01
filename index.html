@@ -17,6 +17,9 @@ html,body{margin:0;height:100%;background:#0a0710;overflow:hidden;color:#efe8ff;
 .bar i{position:absolute;left:0;top:0;bottom:0;transition:width .15s}
 .bar span{position:absolute;left:5px;top:-1px;font-size:11px;font-weight:bold;text-shadow:1px 1px 0 #000,-1px 0 0 #000;white-space:nowrap}
 .bar.hp i{background:linear-gradient(#ff7a7a,#c8344a)}.bar.hp{height:16px}
+#party{display:flex;gap:3px;margin:0 0 3px}.pm{flex:1;min-width:0;background:rgba(20,12,34,.7);border:1px solid #3a2c50;border-radius:3px;padding:1px 3px}.pm b{display:block;font-size:9px;line-height:11px;color:#cbb8ee;text-shadow:1px 1px 0 #000;white-space:nowrap;overflow:hidden}
+.pm.on{border-color:#ffd84a}.pm.on b{color:#fff}.pm.down{opacity:.5}.pb{height:4px;background:#120a1e;border-radius:2px;overflow:hidden}.pb i{display:block;height:100%;background:#ff6a7a}.pm.down .pb i{background:#555}
+.mbar.hpm i{background:#d8404a}.gem.down{opacity:.7}.pbtn{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 #wName{font-size:12px;font-weight:bold;text-shadow:1px 1px 0 #000;margin:2px 0 2px 2px;color:#ffe8b0}
 #whpBar i{background:linear-gradient(#b8c8e0,#6a7a9a)}#whpBar.low i{background:#ff5a3a;animation:blink .5s infinite}
 #absBar i{background:linear-gradient(#d8a0ff,#7a3ad0)}#absBar.full i{background:linear-gradient(#fff3a0,#f0b030);animation:glow 1s infinite}
@@ -99,7 +102,7 @@ body.touch #touch{display:block}
 <div id="hud">
   <div id="hudL">
     <div class="bar hp"><i id="hpFill"></i><span id="hpTxt"></span></div>
-    <div id="wName"></div>
+    <div id="party"></div><div id="wName"></div>
     <div class="bar" id="whpBar"><i id="whpFill"></i><span id="whpTxt"></span></div>
     <div class="bar" id="absBar"><i id="absFill"></i><span id="absTxt"></span></div>
   </div>
@@ -1145,7 +1148,7 @@ const UI={
     A.brk=()=>{if(!canBreak(w))return;if(G.weapons.length<2){this.alert('No se puede','Es tu única arma. Consigue otra antes de convertirla en esfera.',()=>{this.detail=w.uid;this.renderMenu();});return;}
       this.confirm('¿Convertir en esfera?','<b>'+esc(wName(w))+'</b> dejará de existir como arma y se volverá una <b>Esfera de Alma</b> con el 60% de sus estadísticas absorbidas. Podrás ponerla en la ranura de esfera ◆ de otra arma, y se absorbe al subir de nivel.<br><br>Esto no se puede deshacer.',()=>{const sp=breakToSphere(w,G.bag);G.weapons=G.weapons.filter(x=>x!==w);if(G.equip===w.uid){G.equip=bestFor(G.ext.cur);G.ext.equips[G.ext.cur]=G.equip;}for(const k in G.ext.equips)if(G.ext.equips[k]===w.uid)G.ext.equips[k]=null;Snd.sfx('evolve');saveGame();
         this.alert('Esfera creada','Obtuviste <b>'+esc(sp.n)+'</b>: '+esc(statSummary(sp.s))+'.',()=>{this.menuTab='armas';this.detail=null;this.renderMenu();});},()=>{this.detail=w.uid;this.renderMenu();},'Convertir');};
-    let h='<div class="row l"><button class="b sm" data-a="back">← Armas</button>'+(w.uid!==G.equip?'<button class="b sm pri" data-a="equip" '+(canEquip(G.ext.cur,w)?'':'disabled')+'>Equipar a '+curChar().n+'</button>'+(equippedBy(w)?'<span class="mini">La usa '+CHARS[equippedBy(w)].n+'</span>':''):'<span class="badge">Equipada</span>')+'</div>';
+    let h='<div class="row l"><button class="b sm" data-a="back">← Armas</button>'+(w.uid!==G.equip?(canEquip(G.ext.cur,w)?'<button class="b sm pri" data-a="equip">Equipar a '+curChar().n+'</button>':'<span class="mini">Es un arma de '+CHARS[ownerOfType(d.t)].n+(G.ext.party.includes(ownerOfType(d.t))?': cambia a ese personaje para equiparla.':', que aún no se une al grupo.')+'</span>')+(equippedBy(w)?'<span class="mini">La usa '+CHARS[equippedBy(w)].n+'</span>':''):'<span class="badge">Equipada</span>')+'</div>';
     h+='<div class="whead"><img class="big" src="'+wIcon(w)+'"><div><h2 style="color:'+d.col+'">'+esc(d.n)+' <span class="lv">+'+w.lv+'/'+wMaxLv(w)+'</span></h2><small>'+WTYPE[d.t].n+' · '+stars(d.tier)+'</small><div class="desc">'+esc(d.desc)+'</div><div class="mini">★ '+esc(specInfo(w))+'</div></div></div>';
     h+=this.bar('abs big'+(absFull(w)?' fullb':''),maxed?100:100*w.abs/need,maxed?'Nivel máximo':'ABS '+Math.floor(w.abs)+'/'+need+' (alma de monstruos)');
     h+='<div class="row l"><button class="b'+(absFull(w)?' pri glow':'')+'" data-a="lvl" '+(absFull(w)?'':'disabled')+'>Subir de nivel</button><span class="mini">'+(maxed?'Llegó a su nivel máximo: evoluciónala.':absFull(w)?'Absorberá las gemas puestas.':'Derrota monstruos con esta arma equipada.')+'</span></div>';
@@ -1209,7 +1212,7 @@ const UI={
       const missing=G.weapons.reduce((a,w)=>a+Math.max(0,maxWhp(w)-w.whp),0),cost=Math.ceil(missing/3);
       A.fix=()=>{if(!missing||G.gold<cost){this.toast(missing?'No te alcanza el oro':'Todo está reparado');return;}G.gold-=cost;G.weapons.forEach(w=>w.whp=maxWhp(w));G.warned=0;Snd.sfx('heal');saveGame();this.npc(o);};
       h+='<div class="txt">«Un arma que bebe almas no se compra hecha: se cría. Te vendo la base, tú la haces crecer.»</div><div class="mini">Tu oro: '+G.gold+'</div><div class="glist">';
-      for(const id of ['e1','d1','m1','l1']){const d=WEAPONS[id];const eqA=G.weapon.fists?0:wStats(G.weapon).atq,dA=d.s.atq-eqA;h+='<div class="gem"><img src="'+defIcon(d)+'"><span><b>'+esc(d.n)+'</b> · '+WTYPE[d.t].n+'<small>'+esc(statSummary(d.s))+(G.weapon.fists?'':' · <b class="'+(dA>=0?'up':'down')+'">'+(dA>=0?'▲':'▼')+Math.abs(dA)+' ATQ vs la tuya</b>')+'</small></span><button class="b sm" data-a="buyw" data-v="'+id+'">'+d.price+' oro</button></div>';}
+      for(const id of ['e1','d1','m1','l1']){const d=WEAPONS[id];const eqA=G.weapon.fists?0:wStats(G.weapon).atq,dA=d.s.atq-eqA,own=ownerOfType(d.t),mine=own===G.ext.cur;h+='<div class="gem"><img src="'+defIcon(d)+'"><span><b>'+esc(d.n)+'</b> · '+WTYPE[d.t].n+' de '+CHARS[own].n+(G.ext.party.includes(own)?'':' (aún no llega)')+'<small>'+esc(statSummary(d.s))+(mine&&!G.weapon.fists?' · <b class="'+(dA>=0?'up':'down')+'">'+(dA>=0?'▲':'▼')+Math.abs(dA)+' ATQ vs la tuya</b>':'')+'</small></span><button class="b sm" data-a="buyw" data-v="'+id+'">'+d.price+' oro</button></div>';}
       h+='<div class="gem"><img src="'+itemIcon('polvo')+'"><span><b>Polvo de Reparación</b> (tienes '+(G.bag.items.polvo||0)+')<small>Repara toda la WHP del arma equipada.</small></span><button class="b sm" data-a="buyp">40 oro</button></div>';
       h+='<div class="gem"><span><b>Reparar todas mis armas</b><small>'+(missing?'Faltan '+missing+' de WHP en total.':'Todas están enteras.')+'</small></span><button class="b sm" data-a="fix" '+(missing?'':'disabled')+'>'+cost+' oro</button></div></div>';}
     else if(r==='gemas'){A.buy=v=>{const g=GEMS[v];if(G.gold<g.price){this.toast('No te alcanza el oro');return;}G.gold-=g.price;G.bag.gems[v]=(G.bag.gems[v]||0)+1;Snd.sfx('coin');saveGame();this.npc(o);};
@@ -1345,7 +1348,7 @@ UI.buildMenu=function(b){const A=this.acts={x:()=>this.close(),go:()=>{if(!canBu
 
 // ===================== MEJORA 2: COMPAÑEROS CON SU ARMA Y HABILIDAD =====================
 const CHARS={
-  rian:{n:'Rian',t:null,look:HERO_LOOK,hab:'Versátil',desc:'Usa cualquier tipo de arma y su arma gana 15% más ABS.',from:null},
+  rian:{n:'Rian',t:'esp',look:HERO_LOOK,hab:'Corazón de aprendiz',desc:'Solo espadas (+10% de daño). Su arma gana 15% más ABS.',from:null},
   kaela:{n:'Kaela',t:'dag',look:{skin:'#e8c0a0',hair:'#6a3aa0',coat:'#2e6a5a',coat2:'#245446',pants:'#2a2a3a',boots:'#3a2a1a',belt:'#d8b04a',scarf:'#e8e8e8'},
     hab:'Ojo de ladrona',desc:'Solo dagas (+10% de daño). Ve en el minimapa al monstruo con la llave y los cofres, nota los cofres que muerden y junta 10% más oro.',from:'zarza',
     intro:'Kaela estaba atrapada entre las raíces de la Zarza Madre. «¿Me sacaste de ahí? Entonces voy contigo. Mis dagas y mis ojos son tuyos.»'},
@@ -1395,7 +1398,7 @@ UI.partyView=function(A){A.sw=v=>{switchChar(v);this.renderMenu();};let h='<div 
   for(const k of CH_ORDER){const c=CHARS[k];const on=G.ext.party.includes(k);const img=iconURL('ch'+k,SPR.chars[k].d[0],4);
     if(!on){h+='<div class="gem" style="opacity:.55"><img src="'+img+'" style="filter:brightness(0)"><span><b>???</b><small>Se une al vencer a '+esc(BOSSES[c.from].n)+'.</small></span></div>';continue;}
     const eu=k===G.ext.cur?G.equip:G.ext.equips[k];const w=G.weapons.find(x=>x.uid===eu);
-    h+='<div class="gem'+(k===G.ext.cur?' cur':'')+'"><img src="'+img+'"><span><b>'+c.n+'</b>'+(c.t?' · '+WTYPE[c.t].n+'s':' · Todas las armas')+'<small><b>'+esc(c.hab)+':</b> '+esc(c.desc)+'</small><small>Arma: '+(w?esc(wName(w)):'ninguna')+'</small></span>'+(k===G.ext.cur?'<span class="badge">En juego</span>':'<button class="b sm pri" data-a="sw" data-v="'+k+'">Jugar</button>')+'</div>';}
+    h+='<div class="gem'+(k===G.ext.cur?' cur':'')+'"><img src="'+img+'"><span><b>'+c.n+'</b>'+(' · '+WTYPE[c.t].n+'s')+'<small><b>'+esc(c.hab)+':</b> '+esc(c.desc)+'</small><small>Arma: '+(w?esc(wName(w)):'ninguna')+'</small></span>'+(k===G.ext.cur?'<span class="badge">En juego</span>':'<button class="b sm pri" data-a="sw" data-v="'+k+'">Jugar</button>')+'</div>';}
   return h+'</div>';};
 const _hudC=UI.hud.bind(UI);UI.hud=function(){_hudC();if(!G.player||G.mode==='title')return;$('wName').textContent=curChar().n+' · '+wName(G.weapon);$('bSwap').classList.toggle('hide',G.ext.party.length<2);};
 
@@ -1570,7 +1573,8 @@ const KEYSTATS=['atq','res','vel','mag'];
 function cmpChips(w,ref){const a=wStats(w),b=wStats(ref);const out=[];for(const k of STATS){const d=(a[k]||0)-(b[k]||0);if(!d)continue;if(!KEYSTATS.includes(k)&&!a[k]&&!b[k])continue;
   out.push('<span class="chip '+(d>0?'ok':'no')+'">'+STAT_SHORT[k]+' '+(d>0?'▲':'▼')+Math.abs(d)+'</span>');}return out.length?out.join(''):'<span class="chip">Iguales</span>';}
 function cardLine(w){const s=wStats(w),el=weaponTopElem(s);const eq=G.weapon;let h='ATQ '+s.atq+(el?' · '+ELEM_NAME[el]+' '+s[el]:'');
-  if(!eq.fists&&eq.uid!==w.uid){const d=s.atq-wStats(eq).atq;if(d)h+=' <b class="'+(d>0?'up':'down')+'">'+(d>0?'▲':'▼')+Math.abs(d)+' ATQ</b>';}
+  const own=ownerOfType(wDef(w).t);if(own&&own!==G.ext.cur)h+=' · arma de '+CHARS[own].n+(G.ext.party.includes(own)?'':' (aún no llega)');
+  else if(!eq.fists&&eq.uid!==w.uid){const d=s.atq-wStats(eq).atq;if(d)h+=' <b class="'+(d>0?'up':'down')+'">'+(d>0?'▲':'▼')+Math.abs(d)+' ATQ</b>';}
   if(evoOptions(w).some(o=>o.ok))h+=' <b class="gold">¡Puede evolucionar!</b>';return h;}
 function evoAdvice(w){const ev=evoOptions(w);if(!ev.length)return '';const lvLeft=wMaxLv(w)-w.lv;
   if(ev.some(o=>o.ok))return '<div class="tipbox">Conviene evolucionar ahora: ganas ranuras, nivel máximo más alto y te quedas con todo lo absorbido.</div>';
@@ -1683,6 +1687,63 @@ function drawNerea(dir,f,atk){const P=new Painter(16,22);const C=NC;const b=f&&!
 const _bsTN=buildSprites;
 buildSprites=function(){_bsTN();for(const [k,fn] of [['tor',drawTor],['nerea',drawNerea]]){const o={};for(const d of ['d','u','s'])o[d]=[fn(d,0,false),fn(d,1,false)];o.L=[flipCanvas(o.s[0]),flipCanvas(o.s[1])];
   o.atk={d:fn('d',0,true),u:fn('u',0,true),s:fn('s',0,true)};o.atkL=flipCanvas(o.atk.s);SPR.chars[k]=o;}};
+
+// ===================== VIDA PROPIA PARA CADA PERSONAJE =====================
+// G.hp es la vida del personaje activo. La de los demás se guarda en G.ext.hps. Todos comparten la vida máxima (frutos y posada suben la de todos).
+function HPS(){return G.ext.hps||(G.ext.hps={});}
+function hpOf(cid){if(cid===G.ext.cur)return G.hp;const v=HPS()[cid];return v===undefined?G.hpMax:Math.max(0,Math.min(G.hpMax,v));}
+function setHp(cid,v){v=Math.max(0,Math.min(G.hpMax,Math.round(v)));if(cid===G.ext.cur)G.hp=v;else HPS()[cid]=v;}
+function isDown(cid){return hpOf(cid)<=0;}
+function healAll(){for(const k of G.ext.party)setHp(k,G.hpMax);}
+function aliveOthers(){return G.ext.party.filter(k=>k!==G.ext.cur&&hpOf(k)>0);}
+// cambiar de personaje: guardar la vida del que sale y cargar la del que entra
+const _switchV=switchChar;switchChar=function(to){if(!G.ext.party.includes(to)||to===G.ext.cur)return;
+  if(isDown(to)){UI.toast(CHARS[to].n+' está sin fuerzas. Reanímalo con un Tónico (menú → Equipo) o vuelve al pueblo');return;}
+  const from=G.ext.cur;HPS()[from]=G.hp;const nv=hpOf(to);_switchV(to);G.hp=nv;delete HPS()[to];};
+cycleChar=function(){const p=G.ext.party;if(p.length<2)return;const i=p.indexOf(G.ext.cur);for(let s=1;s<p.length;s++){const k=p[(i+s)%p.length];if(!isDown(k)){switchChar(k);return;}}UI.toast('Los demás están sin fuerzas');};
+// si cae el activo y queda alguien en pie, entra el siguiente; si caen todos, vale la capilla o se vuelve al pueblo
+const _dieV=playerDie;playerDie=function(){if(G.mode==='dungeon'){const next=aliveOthers()[0];if(next){const fallen=G.ext.cur;G.hp=0;HPS()[fallen]=0;
+    const nv=hpOf(next);_switchV(next);G.hp=nv;delete HPS()[next];G.player.inv=1.6;G.shake=.4;burst(G.player.x,G.player.y-8,'#ff8a8a',20,70);
+    UI.toast(CHARS[fallen].n+' cayó. ¡Ahora sigue '+CHARS[next].n+'!');return;}}_dieV();};
+// el pueblo y el manantial curan a todo el grupo
+const _townV=enterTown;enterTown=function(msg){_townV(msg);healAll();};
+const _interactV=interact;interact=function(o){const spring=o.type==='spring'&&!o.used;_interactV(o);if(spring&&o.used){healAll();UI.toast('El manantial cura a todo el grupo');}};
+// un compañero nuevo llega con la vida llena
+const _unlockV=unlockChar;unlockChar=function(cid,silent){const r=_unlockV(cid,silent);if(r)HPS()[cid]=G.hpMax;return r;};
+// al cargar: completar vidas que falten
+const _loadV=loadGame;loadGame=function(){const ok=_loadV();if(ok){G.ext.hps=G.ext.hps||{};for(const k of G.ext.party)if(k!==G.ext.cur&&HPS()[k]===undefined)HPS()[k]=G.hpMax;delete HPS()[G.ext.cur];}return ok;};
+const _defExtV=defaultExt;defaultExt=function(){const e=_defExtV();e.hps={};return e;};
+// menú Equipo: vida de cada uno, dar pan y reanimar
+UI.partyView=function(A){A.sw=v=>{switchChar(v);this.renderMenu();};
+  A.feed=v=>{const it=G.bag.items;if(!(it.pan>0))return;it.pan--;setHp(v,hpOf(v)+40);Snd.sfx('heal');this.renderMenu();};
+  A.rev=v=>{const it=G.bag.items;if(!(it.tonico>0))return;it.tonico--;setHp(v,Math.round(G.hpMax*.6));Snd.sfx('evolve');this.toast(CHARS[v].n+' vuelve a estar en pie');this.renderMenu();};
+  let h='<div class="hint">Cada uno lleva su propia arma y su propia vida. Si cae el que juegas, entra el siguiente. En el pueblo y en los manantiales se curan todos.</div><div class="glist">';
+  for(const k of CH_ORDER){const c=CHARS[k];const on=G.ext.party.includes(k);const img=iconURL('ch'+k,SPR.chars[k].d[0],4);
+    if(!on){h+='<div class="gem" style="opacity:.55"><img src="'+img+'" style="filter:brightness(0)"><span><b>???</b><small>Se une al vencer a '+esc(BOSSES[c.from].n)+'.</small></span></div>';continue;}
+    const eu=k===G.ext.cur?G.equip:G.ext.equips[k];const w=G.weapons.find(x=>x.uid===eu);const hp=hpOf(k),down=hp<=0;
+    let btns='';if(k===G.ext.cur)btns='<span class="badge">En juego</span>';else{btns='<button class="b sm pri" data-a="sw" data-v="'+k+'" '+(down?'disabled':'')+'>Jugar</button>';}
+    if(down)btns+='<button class="b sm" data-a="rev" data-v="'+k+'" '+((G.bag.items.tonico||0)>0?'':'disabled')+'>Reanimar (Tónico x'+(G.bag.items.tonico||0)+')</button>';
+    else if(hp<G.hpMax&&k!==G.ext.cur)btns+='<button class="b sm" data-a="feed" data-v="'+k+'" '+((G.bag.items.pan||0)>0?'':'disabled')+'>Dar pan (x'+(G.bag.items.pan||0)+')</button>';
+    h+='<div class="gem'+(k===G.ext.cur?' cur':'')+(down?' down':'')+'"><img src="'+img+'"><span><b>'+c.n+'</b>'+(' · '+WTYPE[c.t].n+'s')+this.bar('hpm'+(down?' low':''),100*hp/G.hpMax,down?'Sin fuerzas':'Vida '+Math.ceil(hp)+'/'+G.hpMax)
+      +'<small><b>'+esc(c.hab)+':</b> '+esc(c.desc)+'</small><small>Arma: '+(w?esc(wName(w)):'ninguna')+'</small></span><span class="pbtn">'+btns+'</span></div>';}
+  return h+'</div>';};
+// barras de los compañeros en la pantalla de juego
+let _partyHTML='';
+const _hudV=UI.hud;UI.hud=function(){_hudV.call(UI);const el=$('party');if(!G.player||G.mode==='title'||G.ext.party.length<2){if(_partyHTML){el.innerHTML='';_partyHTML='';}return;}
+  let h='';for(const k of G.ext.party){const hp=hpOf(k),pc=Math.round(100*hp/G.hpMax);h+='<div class="pm'+(k===G.ext.cur?' on':'')+(hp<=0?' down':'')+'"><b>'+CHARS[k].n+'</b><div class="pb"><i style="width:'+pc+'%"></i></div></div>';}
+  if(h!==_partyHTML){el.innerHTML=h;_partyHTML=h;}};
+
+// ===================== RIAN SOLO USA ESPADAS =====================
+function ownerOfType(t){for(const k in CHARS)if(CHARS[k].t===t)return k;return 'rian';}
+// partidas viejas: Rian pudo haber llevado daga, maza o lanza. Se quedan guardadas para su dueño y Rian vuelve a una espada.
+const _loadR=loadGame;loadGame=function(){const ok=_loadR();if(!ok)return ok;if(G.ext.rianEsp)return ok;G.ext.rianEsp=true;
+  const had=G.weapons.some(w=>wDef(w).t!=='esp');let gift=false;
+  if(!G.weapons.some(w=>wDef(w).t==='esp')&&G.weapons.length<MAX_WEAPONS){const w=newWeapon('e1');G.weapons.push(w);gift=true;}
+  const re=G.ext.cur==='rian'?G.equip:G.ext.equips.rian;const rw=G.weapons.find(w=>w.uid===re);
+  if(!rw||wDef(rw).t!=='esp'){const b=bestFor('rian');if(G.ext.cur==='rian')G.equip=b;G.ext.equips.rian=b;}
+  if(had||gift)setTimeout(()=>UI.alert('Rian ahora usa solo espadas','Cada personaje usa su propio tipo de arma: Rian espadas, Kaela dagas, Tor mazas y Nerea lanzas. Tus dagas, mazas y lanzas siguen en tu inventario con todo lo que absorbieron, esperando a su dueño.'+(gift?'<br><br>Como no tenías ninguna espada, Brom te regaló una Espada de Aprendiz.':'')),900);
+  saveGame();return ok;};
+const _newR=newGame;newGame=function(){_newR();G.ext.rianEsp=true;saveGame();};
 
 // ===================== ARRANQUE =====================
 function boot(){CV=$('cv');CX=CV.getContext('2d');DARK=mkCanvas(320,200);DX=DARK.getContext('2d');

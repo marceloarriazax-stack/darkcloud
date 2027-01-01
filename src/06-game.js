@@ -98,19 +98,27 @@ function updatePlayer(dt){const p=G.player;const I=Inp;
   G.interact=nearestInteract();
   const foeNear=G.enemies.some(e=>!e.dead&&e.aggro&&dist2(e.x,e.y,p.x,p.y)<38*38);
   if(I.atkPressed){Snd.resume();if(G.interact&&p.atkT<=0&&(G.interact.type==='npc'||!foeNear)){interact(G.interact);I.atkPressed=false;I.atkHeld=false;p.charging=false;}
-    else{startSwing();p.charging=true;p.chargeT=0;}}
+    else{if(p.afterRoll>0)p.lungeArm=true;const b=p.atkT;startSwing();if(p.atkT===b)p.atkBuf=.2;else if(p.lungeArm){p.lungeT=.2;p.kbx+=Math.cos(p.face)*150;p.kby+=Math.sin(p.face)*150;}p.lungeArm=false;p.charging=true;p.chargeT=0;}}
+  if(p.atkBuf>0){p.atkBuf-=dt;if(p.atkCd<=0&&p.rollT<=0&&p.atkT<=0){p.atkBuf=0;startSwing();}}
+  p.afterRoll=Math.max(0,(p.afterRoll||0)-dt);p.lungeT=Math.max(0,(p.lungeT||0)-dt);p.rollBuf=Math.max(0,(p.rollBuf||0)-dt);
   if(p.charging){if(I.atkHeld){if(p.atkT<=0)p.chargeT+=dt;if(p.chargeT>.55&&!p.chargeSnd){p.chargeSnd=true;Snd.sfx('charge');}}else{if(p.chargeT>=.55)fireWave();p.charging=false;p.chargeT=0;p.chargeSnd=false;}}
-  if(I.rollPressed&&p.rollCd<=0&&p.rollT<=0){p.rollT=.3;p.inv=Math.max(p.inv,.34);p.rollCd=.55;const a=mag>.2?Math.atan2(my,mx):p.face;p.rdx=Math.cos(a);p.rdy=Math.sin(a);p.atkT=0;p.charging=false;Snd.sfx('roll');}
+  if(I.rollPressed&&!(p.rollCd<=0&&p.rollT<=0))p.rollBuf=.18;
+  if((I.rollPressed||p.rollBuf>0)&&p.rollCd<=0&&p.rollT<=0){p.rollBuf=0;p.pdUsed=false;p.rollT=.3;p.inv=Math.max(p.inv,.34);p.rollCd=.45;const a=mag>.2?Math.atan2(my,mx):p.face;p.rdx=Math.cos(a);p.rdy=Math.sin(a);p.atkT=0;p.charging=false;Snd.sfx('roll');}
   if(I.potionPressed)usePotion();
   I.atkPressed=false;I.rollPressed=false;I.potionPressed=false;
   // ataque en curso
   if(p.atkT>0){p.atkT-=dt;if(!p.hitDone&&p.atkT<=p.atkDur*.55){p.hitDone=true;doHit();}if(p.atkT<=0){p.atkT=0;p.comboT=.38;}}
   let vx=0,vy=0;
-  if(p.rollT>0){p.rollT-=dt;vx=p.rdx*175;vy=p.rdy*175;if(Math.random()<.5)G.parts.push({x:p.x,y:p.y,vx:0,vy:0,t:0,life:.25,col:'#c8c0b0',s:2});}
-  else{const sp=74*(p.atkT>0?.35:1)*(p.charging&&p.chargeT>.2?.6:1);vx=mx*sp;vy=my*sp;if(mag>.2&&p.atkT<=0){p.face=Math.atan2(my,mx);setDirFromAngle(p);}}
+  if(p.rollT>0){p.rollT-=dt;const rs=p.rollT>.1?195:130;vx=p.rdx*rs;vy=p.rdy*rs;p.vx=vx*.5;p.vy=vy*.5;if(Math.random()<.5)G.parts.push({x:p.x,y:p.y,vx:0,vy:0,t:0,life:.25,col:'#c8c0b0',s:2});if(p.rollT<=0)p.afterRoll=.25;}
+  else{// correr: con el joystick a fondo (o Shift) acelera hasta +25%
+    const full=(mag>.92||I.keys.shift)&&p.atkT<=0;p.runT=full?Math.min(1,(p.runT||0)+dt*1.6):Math.max(0,(p.runT||0)-dt*3);
+    const sp=78*(1+.25*p.runT)*(p.atkT>0?.55:1)*(p.charging&&p.chargeT>.2?.65:1);
+    const acc=(mag>.05?1100:1400)*dt;p.vx=approachV(p.vx||0,mx*sp,acc);p.vy=approachV(p.vy||0,my*sp,acc);vx=p.vx;vy=p.vy;
+    if(mag>.2&&p.atkT<=0){p.face=Math.atan2(my,mx);setDirFromAngle(p);}
+    if(p.runT>.6&&mag>.5&&Math.random()<.25)G.parts.push({x:p.x-mx*4,y:p.y+1,vx:-mx*20,vy:-8,t:0,life:.3,col:'#b8b0a0',s:2});}
   vx+=p.kbx;vy+=p.kby;p.kbx*=Math.pow(.001,dt);p.kby*=Math.pow(.001,dt);
-  moveEnt(G.map,p,vx*dt,0);moveEnt(G.map,p,0,vy*dt);
-  p.moving=mag>.2&&p.rollT<=0;if(p.moving)p.anim+=dt*8;
+  moveSlide(G.map,p,vx*dt,vy*dt);
+  p.moving=mag>.2&&p.rollT<=0;if(p.moving)p.anim+=dt*(8+4*(p.runT||0));
   // niebla del minimapa
   if(G.mode==='dungeon'){const m=G.map,tx=p.x/TS|0,ty=p.y/TS|0;for(let y=ty-6;y<=ty+6;y++)for(let x=tx-7;x<=tx+7;x++)if(x>=0&&y>=0&&x<m.w&&y<m.h)m.seen[y*m.w+x]=1;}
 }

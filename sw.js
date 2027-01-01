@@ -1,6 +1,6 @@
 // Service worker de Alma de Acero: guarda el juego para jugar sin internet.
 // build.py cambia VERSION en cada armado, así la app se actualiza sola.
-const VERSION = 'f2adaadbbc';
+const VERSION = '64df4f2c2d';
 const CACHE = 'alma-acero-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];

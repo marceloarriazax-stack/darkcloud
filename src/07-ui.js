@@ -1,6 +1,8 @@
 // ===================== INTERFAZ: HUD, menús, tiendas y controles =====================
 const $=id=>document.getElementById(id);
 const Inp={mx:0,my:0,atkHeld:false,atkPressed:false,rollPressed:false,potionPressed:false,keys:{},joy:null};
+function shopList(){return ['e1','d1','m1','l1'];}
+function shopLine(){return '«Un arma que bebe almas no se compra hecha: se cría. Te vendo la base, tú la haces crecer.»';}
 function stars(n){return '★'.repeat(n)+'☆'.repeat(Math.max(0,5-n));}
 function wIcon(w){const d=wDef(w);return iconURL('w'+d.id+(weaponTopElem(w.base)||''),weaponSprite({def:d,stats:w.base}),3);}
 function defIcon(d){return iconURL('w'+d.id,drawWeaponSprite(d,d.s),3);}
@@ -155,8 +157,8 @@ const UI={
       A.buyp=()=>{if(G.gold<ITEMS.polvo.price){this.toast('No te alcanza el oro');return;}G.gold-=ITEMS.polvo.price;G.bag.items.polvo=(G.bag.items.polvo||0)+1;Snd.sfx('coin');saveGame();this.npc(o);};
       const missing=G.weapons.reduce((a,w)=>a+Math.max(0,maxWhp(w)-w.whp),0),cost=Math.ceil(missing/3);
       A.fix=()=>{if(!missing||G.gold<cost){this.toast(missing?'No te alcanza el oro':'Todo está reparado');return;}G.gold-=cost;G.weapons.forEach(w=>w.whp=maxWhp(w));G.warned=0;Snd.sfx('heal');saveGame();this.npc(o);};
-      h+='<div class="txt">«Un arma que bebe almas no se compra hecha: se cría. Te vendo la base, tú la haces crecer.»</div><div class="mini">Tu oro: '+G.gold+'</div><div class="glist">';
-      for(const id of ['e1','d1','m1','l1']){const d=WEAPONS[id];const eqA=G.weapon.fists?0:wStats(G.weapon).atq,dA=d.s.atq-eqA,own=ownerOfType(d.t),mine=own===G.ext.cur;h+='<div class="gem"><img src="'+defIcon(d)+'"><span><b>'+esc(d.n)+'</b> · '+WTYPE[d.t].n+' de '+CHARS[own].n+(G.ext.party.includes(own)?'':' (aún no llega)')+'<small>'+esc(statSummary(d.s))+(mine&&!G.weapon.fists?' · <b class="'+(dA>=0?'up':'down')+'">'+(dA>=0?'▲':'▼')+Math.abs(dA)+' ATQ vs la tuya</b>':'')+'</small></span><button class="b sm" data-a="buyw" data-v="'+id+'">'+d.price+' oro</button></div>';}
+      h+='<div class="txt">'+shopLine()+'</div><div class="mini">Tu oro: '+G.gold+'</div><div class="glist">';
+      for(const id of shopList()){const d=WEAPONS[id];const eqA=G.weapon.fists?0:wStats(G.weapon).atq,dA=d.s.atq-eqA,own=ownerOfType(d.t),mine=own===G.ext.cur;h+='<div class="gem"><img src="'+defIcon(d)+'"><span><b>'+esc(d.n)+'</b> · '+WTYPE[d.t].n+' de '+CHARS[own].n+(G.ext.party.includes(own)?'':' (aún no llega)')+'<small>'+(d.era&&typeof ERAS!=='undefined'?'<em>'+esc(ERAS[d.era].n)+'</em> · ':'')+esc(statSummary(d.s))+(mine&&!G.weapon.fists?' · <b class="'+(dA>=0?'up':'down')+'">'+(dA>=0?'▲':'▼')+Math.abs(dA)+' ATQ vs la tuya</b>':'')+'</small></span><button class="b sm" data-a="buyw" data-v="'+id+'">'+d.price+' oro</button></div>';}
       h+='<div class="gem"><img src="'+itemIcon('polvo')+'"><span><b>Polvo de Reparación</b> (tienes '+(G.bag.items.polvo||0)+')<small>Repara toda la WHP del arma equipada.</small></span><button class="b sm" data-a="buyp">40 oro</button></div>';
       h+='<div class="gem"><span><b>Reparar todas mis armas</b><small>'+(missing?'Faltan '+missing+' de WHP en total.':'Todas están enteras.')+'</small></span><button class="b sm" data-a="fix" '+(missing?'':'disabled')+'>'+cost+' oro</button></div></div>';}
     else if(r==='gemas'){A.buy=v=>{const g=GEMS[v];if(G.gold<g.price){this.toast('No te alcanza el oro');return;}G.gold-=g.price;G.bag.gems[v]=(G.bag.gems[v]||0)+1;Snd.sfx('coin');saveGame();this.npc(o);};
